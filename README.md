@@ -3,8 +3,8 @@
 Express.js 5 + MongoDB Atlas backend powering **MeridianMD** (Assignment-10_CAT_0001), featuring BetterAuth + JWT RBAC middleware, atomic slot collision prevention, MongoDB aggregation analytics, SSLCommerz Sandbox payments, Google Gemini AI Health Assistant triage, and ImgBB uploads.
 
 ## Live & Demo Links
-- **Frontend Repository:** https://github.com/IshmamHussain/CareSync-Client
-- **Server Repository:** https://github.com/IshmamHussain/CareSync-Server
+- **Frontend Repository:** https://github.com/IshmamHussain/MeridianMD-Client
+- **Server Repository:** https://github.com/IshmamHussain/MeridianMD-Server
 - **Live Site:** https://caresync-health.vercel.app
 
 ## Demo Credentials (Seeded via `npm run seed`)
