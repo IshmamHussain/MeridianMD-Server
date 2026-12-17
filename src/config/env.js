@@ -27,7 +27,7 @@ export const env = {
   nodeEnv,
   isProd,
   mongodbUri: process.env.MONGODB_URI || '',
-  mongodbDbName: process.env.MONGODB_DB_NAME || 'caresync',
+  mongodbDbName: process.env.MONGODB_DB_NAME || 'meridianmd',
   serverUrl,
   clientUrl,
   betterAuthUrl,
