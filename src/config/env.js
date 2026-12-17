@@ -41,7 +41,7 @@ export const env = {
   geminiModel: process.env.GEMINI_MODEL || 'gemini-3.1-flash-lite',
   stripeSecretKey: (process.env.STRIPE_SECRET_KEY || '').trim(),
   stripeWebhookSecret: (process.env.STRIPE_WEBHOOK_SECRET || '').trim(),
-  seedAdminName: process.env.SEED_ADMIN_NAME || 'Dr. Ishmam Admin',
+  seedAdminName: process.env.SEED_ADMIN_NAME || 'Dr. Tariq Rahman',
   seedAdminEmail: process.env.SEED_ADMIN_EMAIL || 'admin@caresync.com',
   seedAdminPassword: process.env.SEED_ADMIN_PASSWORD || 'Admin@1234',
 };
