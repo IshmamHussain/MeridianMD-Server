@@ -3,6 +3,7 @@ import { ObjectId } from 'mongodb';
 import { getCollections } from '../config/db.js';
 import { requireRole, verifyJWT } from '../middleware/auth.js';
 import { HttpError } from '../middleware/errorHandler.js';
+import { cdnCache, getCached, invalidateCache, setCached } from '../utils/cache.js';
 import { doctorProfileSchema } from '../utils/validators.js';
 
 const router = Router();
@@ -43,13 +44,21 @@ function serializeDoctor(doc) {
   };
 }
 
-// GET /api/doctors/departments — Dynamic departments with live specialist counts
-router.get('/departments', async (_req, res, next) => {
+// GET /api/doctors/departments — Dynamic departments with live specialist counts (Edge CDN + TTL cached)
+router.get('/departments', cdnCache(300, 600, 30), async (_req, res, next) => {
   try {
+    const cached = getCached('public:departments');
+    if (cached) {
+      return res.json({ success: true, departments: cached });
+    }
+
     const { departments, doctors } = getCollections();
 
     const [deptList, counts] = await Promise.all([
-      departments.find({}).sort({ name: 1 }).toArray(),
+      departments
+        .find({}, { projection: { slug: 1, name: 1, tagline: 1, description: 1, icon: 1, accent: 1 } })
+        .sort({ name: 1 })
+        .toArray(),
       doctors
         .aggregate([
           { $match: { isVerified: true, isSuspended: { $ne: true } } },
@@ -83,15 +92,21 @@ router.get('/departments', async (_req, res, next) => {
       };
     });
 
+    setCached('public:departments', items, 120_000);
     return res.json({ success: true, departments: items });
   } catch (error) {
     return next(error);
   }
 });
 
-// GET /api/doctors/cities — Distinct cities & partner clinics for quick search filters
-router.get('/cities', async (_req, res, next) => {
+// GET /api/doctors/cities — Distinct cities & partner clinics (Edge CDN + TTL cached)
+router.get('/cities', cdnCache(300, 600, 30), async (_req, res, next) => {
   try {
+    const cached = getCached('public:cities');
+    if (cached) {
+      return res.json({ success: true, ...cached });
+    }
+
     const { doctors } = getCollections();
     const [cities, clinics] = await Promise.all([
       doctors.distinct('city', { isVerified: true, isSuspended: { $ne: true } }),
@@ -112,8 +127,7 @@ router.get('/cities', async (_req, res, next) => {
         .toArray(),
     ]);
 
-    return res.json({
-      success: true,
+    const payload = {
       cities: cities.filter(Boolean).sort(),
       clinics: clinics.map((c) => ({
         name: c._id,
@@ -122,7 +136,10 @@ router.get('/cities', async (_req, res, next) => {
         departments: c.departments,
         specialistCount: c.specialistCount,
       })),
-    });
+    };
+
+    setCached('public:cities', payload, 120_000);
+    return res.json({ success: true, ...payload });
   } catch (error) {
     return next(error);
   }
@@ -166,6 +183,7 @@ router.put('/me/profile', verifyJWT, requireRole('operator', 'admin'), async (re
         }
       );
       const updated = await doctors.findOne({ _id: existing._id });
+      invalidateCache('public:');
       return res.json({
         success: true,
         message: 'Specialist profile updated successfully.',
@@ -203,7 +221,7 @@ router.put('/me/profile', verifyJWT, requireRole('operator', 'admin'), async (re
 });
 
 // Challenge 4: GET /api/doctors — Compound multi-field filtering, sorting, and server-side .skip()/.limit() pagination
-router.get('/', async (req, res, next) => {
+router.get('/', cdnCache(45, 180, 10), async (req, res, next) => {
   try {
     const { doctors, slots } = getCollections();
     const {
@@ -385,7 +403,7 @@ router.get('/', async (req, res, next) => {
 });
 
 // GET /api/doctors/:id — Specialist details with upcoming available slots and patient reviews
-router.get('/:id', async (req, res, next) => {
+router.get('/:id', cdnCache(15, 60, 5), async (req, res, next) => {
   try {
     const { id } = req.params;
     if (!ObjectId.isValid(id)) {
@@ -396,14 +414,49 @@ router.get('/:id', async (req, res, next) => {
     const today = new Date().toISOString().slice(0, 10);
 
     const [doc, upcomingSlots, doctorReviews] = await Promise.all([
-      doctors.findOne({ _id: new ObjectId(id) }),
+      doctors.findOne(
+        { _id: new ObjectId(id) },
+        {
+          projection: {
+            userId: 1,
+            name: 1,
+            image: 1,
+            department: 1,
+            departmentSlug: 1,
+            specialtyTitle: 1,
+            clinicName: 1,
+            city: 1,
+            address: 1,
+            consultationFee: 1,
+            experienceYears: 1,
+            qualifications: 1,
+            licenseNumber: 1,
+            bio: 1,
+            languages: 1,
+            consultationModes: 1,
+            isVerified: 1,
+            verificationStatus: 1,
+            averageRating: 1,
+            reviewCount: 1,
+            totalConsultations: 1,
+            featured: 1,
+            createdAt: 1,
+          },
+        }
+      ),
       slots
-        .find({ doctorId: id, date: { $gte: today }, isActive: true })
+        .find(
+          { doctorId: id, date: { $gte: today }, isActive: true },
+          { projection: { doctorId: 1, date: 1, startTime: 1, endTime: 1, fee: 1, mode: 1, locationNote: 1, isBooked: 1 } }
+        )
         .sort({ date: 1, startTime: 1 })
         .limit(60)
         .toArray(),
       reviews
-        .find({ doctorId: id })
+        .find(
+          { doctorId: id },
+          { projection: { patientName: 1, patientImage: 1, rating: 1, comment: 1, createdAt: 1 } }
+        )
         .sort({ createdAt: -1 })
         .limit(20)
         .toArray(),

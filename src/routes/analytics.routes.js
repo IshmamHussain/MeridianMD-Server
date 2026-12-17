@@ -1,6 +1,8 @@
 import { Router } from 'express';
+import { ObjectId } from 'mongodb';
 import { getCollections } from '../config/db.js';
 import { requireRole, verifyJWT } from '../middleware/auth.js';
+import { cdnCache, getCached, setCached } from '../utils/cache.js';
 
 const router = Router();
 
@@ -340,9 +342,14 @@ router.get('/admin', verifyJWT, requireRole('admin'), async (_req, res, next) =>
   }
 });
 
-// GET /api/analytics/public — Live platform stats & recent patient testimonials for Home page
-router.get('/public', async (_req, res, next) => {
+// GET /api/analytics/public — Live platform stats & recent patient testimonials (Edge CDN + TTL cached)
+router.get('/public', cdnCache(120, 300, 30), async (_req, res, next) => {
   try {
+    const cached = getCached('public:analytics');
+    if (cached) {
+      return res.json({ success: true, ...cached });
+    }
+
     const { doctors, appointments, reviews, departments } = getCollections();
 
     const [verifiedDoctors, deptCount, apptCount, ratingAgg, recentReviews] = await Promise.all([
@@ -350,27 +357,31 @@ router.get('/public', async (_req, res, next) => {
       departments.countDocuments({}),
       appointments.countDocuments({ status: { $ne: 'Cancelled' } }),
       reviews
-        .aggregate([
-          { $group: { _id: null, avg: { $avg: '$rating' }, count: { $sum: 1 } } },
-        ])
+        .aggregate([{ $group: { _id: null, avg: { $avg: '$rating' }, count: { $sum: 1 } } }])
         .toArray(),
-      reviews.find({}).sort({ rating: -1, createdAt: -1 }).limit(8).toArray(),
+      reviews
+        .find({}, { projection: { doctorId: 1, patientName: 1, patientImage: 1, rating: 1, comment: 1, createdAt: 1 } })
+        .sort({ rating: -1, createdAt: -1 })
+        .limit(8)
+        .toArray(),
     ]);
 
     const avgRating = ratingAgg[0]?.avg ? Number(ratingAgg[0].avg.toFixed(1)) : 4.9;
     const satisfactionRate = Number(Math.min(99.6, (avgRating / 5) * 100).toFixed(1));
 
-    // Look up doctor names for testimonials in a single query
-    const docIds = Array.from(new Set(recentReviews.map((r) => r.doctorId)));
-    const doctorDocs = docIds.length
+    // Query ONLY the exact referenced doctors (explicit ObjectId filter + minimal projection)
+    const validDocObjectIds = Array.from(new Set(recentReviews.map((r) => r.doctorId)))
+      .filter((id) => ObjectId.isValid(id))
+      .map((id) => new ObjectId(id));
+
+    const doctorDocs = validDocObjectIds.length
       ? await doctors
-          .find({}, { projection: { name: 1, department: 1, clinicName: 1 } })
+          .find({ _id: { $in: validDocObjectIds } }, { projection: { name: 1, department: 1 } })
           .toArray()
       : [];
     const docMap = new Map(doctorDocs.map((d) => [String(d._id), d]));
 
-    return res.json({
-      success: true,
+    const payload = {
       metrics: {
         totalConsultations: 10420 + apptCount,
         verifiedSpecialists: verifiedDoctors,
@@ -386,12 +397,15 @@ router.get('/public', async (_req, res, next) => {
           patientImage: r.patientImage || '',
           rating: r.rating,
           comment: r.comment,
-          doctorName: d?.name || 'CareSync Specialist',
+          doctorName: d?.name || 'MeridianMD Specialist',
           department: d?.department || 'Specialist Care',
           createdAt: r.createdAt,
         };
       }),
-    });
+    };
+
+    setCached('public:analytics', payload, 90_000);
+    return res.json({ success: true, ...payload });
   } catch (error) {
     return next(error);
   }

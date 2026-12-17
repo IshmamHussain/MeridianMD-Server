@@ -7,6 +7,7 @@ import { getAuth } from './config/auth.js';
 import { env } from './config/env.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 import { createRateLimiter } from './middleware/rateLimit.js';
+import { noStoreCache } from './utils/cache.js';
 import adminRoutes from './routes/admin.routes.js';
 import aiRoutes from './routes/ai.routes.js';
 import analyticsRoutes from './routes/analytics.routes.js';
@@ -130,16 +131,16 @@ export function createApp() {
     });
   });
 
-  app.use('/api/auth-token', authTokenRoutes);
+  app.use('/api/auth-token', noStoreCache, authTokenRoutes);
   app.use('/api/doctors', doctorsRoutes);
   app.use('/api/slots', slotsRoutes);
-  app.use('/api/appointments', appointmentsRoutes);
-  app.use('/api/payments', paymentsRoutes);
-  app.use('/api/ai', aiRoutes);
+  app.use('/api/appointments', noStoreCache, appointmentsRoutes);
+  app.use('/api/payments', noStoreCache, paymentsRoutes);
+  app.use('/api/ai', noStoreCache, aiRoutes);
   app.use('/api/analytics', analyticsRoutes);
-  app.use('/api/admin', adminRoutes);
-  app.use('/api/profile', profileRoutes);
-  app.use('/api/upload', uploadRoutes);
+  app.use('/api/admin', noStoreCache, adminRoutes);
+  app.use('/api/profile', noStoreCache, profileRoutes);
+  app.use('/api/upload', noStoreCache, uploadRoutes);
   app.use('/api/contact', contactRoutes);
 
   app.use(notFoundHandler);

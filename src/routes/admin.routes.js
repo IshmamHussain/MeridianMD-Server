@@ -3,6 +3,7 @@ import { ObjectId } from 'mongodb';
 import { getCollections } from '../config/db.js';
 import { requireRole, verifyJWT } from '../middleware/auth.js';
 import { HttpError } from '../middleware/errorHandler.js';
+import { invalidateCache } from '../utils/cache.js';
 
 const router = Router();
 
@@ -86,6 +87,7 @@ router.patch('/doctors/:id/verify', async (req, res, next) => {
     }
 
     await doctors.updateOne({ _id: existing._id }, { $set: updates });
+    invalidateCache('public:');
     const updated = await doctors.findOne({ _id: existing._id });
 
     return res.json({
@@ -266,6 +268,7 @@ router.post('/departments', async (req, res, next) => {
       createdAt: new Date(),
     };
     const result = await departments.insertOne(doc);
+    invalidateCache('public:');
     return res.status(201).json({
       success: true,
       message: `Department "${cleanName}" added.`,
@@ -284,6 +287,7 @@ router.delete('/departments/:id', async (req, res, next) => {
     }
     const { departments } = getCollections();
     await departments.deleteOne({ _id: new ObjectId(id) });
+    invalidateCache('public:');
     return res.json({ success: true, message: 'Department removed.' });
   } catch (error) {
     return next(error);
