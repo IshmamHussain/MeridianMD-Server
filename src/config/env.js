@@ -42,6 +42,8 @@ export const env = {
   sslStoreId: (process.env.SSLCOMMERZ_STORE_ID || '').trim(),
   sslStorePasswd: (process.env.SSLCOMMERZ_STORE_PASSWD || '').trim(),
   sslIsLive: process.env.SSLCOMMERZ_IS_LIVE === 'true',
+  stripeSecretKey: (process.env.STRIPE_SECRET_KEY || '').trim(),
+  stripeWebhookSecret: (process.env.STRIPE_WEBHOOK_SECRET || '').trim(),
   seedAdminName: process.env.SEED_ADMIN_NAME || 'Dr. Ishmam Admin',
   seedAdminEmail: process.env.SEED_ADMIN_EMAIL || 'admin@caresync.com',
   seedAdminPassword: process.env.SEED_ADMIN_PASSWORD || 'Admin@1234',

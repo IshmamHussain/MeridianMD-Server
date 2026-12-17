@@ -14,7 +14,7 @@ import appointmentsRoutes from './routes/appointments.routes.js';
 import authTokenRoutes from './routes/authToken.routes.js';
 import contactRoutes from './routes/contact.routes.js';
 import doctorsRoutes from './routes/doctors.routes.js';
-import paymentsRoutes from './routes/payments.routes.js';
+import paymentsRoutes, { stripeWebhookHandler } from './routes/payments.routes.js';
 import profileRoutes from './routes/profile.routes.js';
 import slotsRoutes from './routes/slots.routes.js';
 import uploadRoutes from './routes/upload.routes.js';
@@ -103,6 +103,9 @@ export function createApp() {
     }
     return authHandler(req, res);
   });
+
+  // Stripe Webhook must read raw Buffer before global express.json()
+  app.post('/api/payments/stripe/webhook', express.raw({ type: 'application/json' }), stripeWebhookHandler);
 
   app.use(express.json({ limit: '1mb' }));
   app.use(express.urlencoded({ extended: true, limit: '1mb' }));
