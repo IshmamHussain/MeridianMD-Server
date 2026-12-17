@@ -13,7 +13,11 @@ const router = Router();
 let stripeInstance = null;
 function getStripe() {
   if (!env.stripeSecretKey) {
-    throw new HttpError(503, 'Stripe is not configured. Add STRIPE_SECRET_KEY in server environment.', 'STRIPE_UNCONFIGURED');
+    throw new HttpError(
+      503,
+      'Stripe is not configured. Add STRIPE_SECRET_KEY in server environment.',
+      'STRIPE_UNCONFIGURED'
+    );
   }
   if (!stripeInstance) {
     stripeInstance = new Stripe(env.stripeSecretKey);
@@ -21,17 +25,9 @@ function getStripe() {
   return stripeInstance;
 }
 
-function generateTransactionId(prefix = 'MMD-TXN') {
+function generateTransactionId(prefix = 'MMD-STR') {
   const rand = crypto.randomBytes(4).toString('hex').toUpperCase();
   return `${prefix}-${Date.now().toString(36).toUpperCase()}-${rand}`;
-}
-
-function getSslBaseUrl() {
-  return env.sslIsLive ? 'https://securepay.sslcommerz.com' : 'https://sandbox.sslcommerz.com';
-}
-
-function hasSslCredentials() {
-  return Boolean(env.sslStoreId && env.sslStorePasswd);
 }
 
 function serializePayment(p) {
@@ -51,7 +47,7 @@ function serializePayment(p) {
     amount: Number(p.amount || 0),
     currency: p.currency || 'BDT',
     gateway: p.gateway || 'Stripe',
-    cardType: p.cardType || 'Stripe Checkout',
+    cardType: p.cardType || 'Stripe Card Checkout',
     status: p.status,
     paidAt: p.paidAt || null,
     createdAt: p.createdAt,
@@ -135,7 +131,7 @@ async function finalizeSuccessfulPayment({ tranId, stripeSessionId, valId, cardT
         $set: {
           status: PAYMENT_STATUSES.PAID,
           valId: valId || stripeSessionId || `VAL-${payment.transactionId.slice(-6)}`,
-          cardType: cardType || 'Stripe Card',
+          cardType: cardType || 'Stripe Card Checkout',
           bankTranId: bankTranId || `BNK-${payment.transactionId.slice(-8)}`,
           paidAt: now,
           updatedAt: now,
@@ -171,10 +167,7 @@ async function finalizeSuccessfulPayment({ tranId, stripeSessionId, valId, cardT
   return { payment: updatedPayment, alreadyPaid: false };
 }
 
-// ---------------------------------------------------------------------------
-// STRIPE CHECKOUT + WEBHOOK + SERVER-VERIFIED SESSION STATUS
-// ---------------------------------------------------------------------------
-
+// Verified Stripe Webhook Handler (mounted with express.raw BEFORE express.json)
 export async function stripeWebhookHandler(req, res) {
   try {
     const stripe = getStripe();
@@ -284,10 +277,7 @@ async function createStripeCheckoutHandler(req, res, next) {
         createdAt: now,
         updatedAt: now,
       }),
-      appointments.updateOne(
-        { _id: appt._id },
-        { $set: { transactionId, updatedAt: now } }
-      ),
+      appointments.updateOne({ _id: appt._id }, { $set: { transactionId, updatedAt: now } }),
     ]);
 
     return res.json({
@@ -372,133 +362,6 @@ router.get('/stripe/verify-session/:sessionId', verifyJWT, async (req, res, next
     return next(error);
   }
 });
-
-// ---------------------------------------------------------------------------
-// SSLCOMMERZ SANDBOX SUPPORT (Preserved alongside Stripe)
-// ---------------------------------------------------------------------------
-
-router.post('/sslcommerz/init', verifyJWT, async (req, res, next) => {
-  try {
-    // If Stripe is configured and SSLCommerz store ID is unset, transparently route through live Stripe Checkout
-    if (!hasSslCredentials() && env.stripeSecretKey) {
-      return createStripeCheckoutHandler(req, res, next);
-    }
-
-    const { appointmentId } = req.body || {};
-    const appt = await validatePayableAppointment(appointmentId, req.user);
-    const transactionId = generateTransactionId('MMD-SSL');
-    const now = new Date();
-    const { payments, appointments } = getCollections();
-
-    await Promise.all([
-      payments.insertOne({
-        transactionId,
-        appointmentId: String(appt._id),
-        bookingRef: appt.bookingRef,
-        patientId: appt.patientId,
-        patientName: appt.patientName,
-        patientEmail: appt.patientEmail,
-        doctorId: appt.doctorId,
-        doctorName: appt.doctorName,
-        department: appt.department,
-        amount: Number(appt.fee),
-        currency: 'BDT',
-        gateway: 'SSLCommerz',
-        cardType: '',
-        status: PAYMENT_STATUSES.UNPAID,
-        valId: null,
-        paidAt: null,
-        createdAt: now,
-        updatedAt: now,
-      }),
-      appointments.updateOne({ _id: appt._id }, { $set: { transactionId, updatedAt: now } }),
-    ]);
-
-    const payload = new URLSearchParams({
-      store_id: env.sslStoreId,
-      store_passwd: env.sslStorePasswd,
-      total_amount: String(appt.fee),
-      currency: 'BDT',
-      tran_id: transactionId,
-      success_url: `${env.serverUrl}/api/payments/sslcommerz/success`,
-      fail_url: `${env.serverUrl}/api/payments/sslcommerz/fail`,
-      cancel_url: `${env.serverUrl}/api/payments/sslcommerz/cancel`,
-      ipn_url: `${env.serverUrl}/api/payments/sslcommerz/ipn`,
-      shipping_method: 'NO',
-      product_name: `${appt.department} Consultation - ${appt.doctorName}`,
-      product_category: 'Healthcare',
-      product_profile: 'non-physical-goods',
-      cus_name: appt.patientName || 'MeridianMD Patient',
-      cus_email: appt.patientEmail || 'patient@meridianmd.health',
-      cus_add1: appt.city || 'Dhaka',
-      cus_city: appt.city || 'Dhaka',
-      cus_postcode: '1212',
-      cus_country: 'Bangladesh',
-      cus_phone: appt.patientPhone || '01700000000',
-    });
-
-    const sslRes = await fetch(`${getSslBaseUrl()}/gwprocess/v4/api.php`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: payload.toString(),
-    });
-    const sslData = await sslRes.json();
-
-    if (sslData?.status === 'SUCCESS' && sslData?.GatewayPageURL) {
-      return res.json({ success: true, mode: 'sslcommerz', transactionId, gatewayUrl: sslData.GatewayPageURL });
-    }
-    throw new HttpError(502, sslData?.failedreason || 'SSLCommerz initialization failed.', 'SSLCOMMERZ_INIT_FAILED');
-  } catch (error) {
-    return next(error);
-  }
-});
-
-async function handleSslSuccess(req, res) {
-  const tranId = req.body?.tran_id || req.query?.tran_id;
-  const valId = req.body?.val_id || req.query?.val_id;
-  const cardType = req.body?.card_type || req.query?.card_type || 'SSLCommerz';
-  const bankTranId = req.body?.bank_tran_id || req.query?.bank_tran_id;
-  if (!tranId) return res.redirect(`${env.clientUrl}/payment/fail?reason=missing_tran_id`);
-  try {
-    const { payment } = await finalizeSuccessfulPayment({ tranId, valId, cardType, bankTranId });
-    return res.redirect(
-      `${env.clientUrl}/payment/success?tran_id=${encodeURIComponent(tranId)}&ref=${encodeURIComponent(payment.bookingRef)}`
-    );
-  } catch {
-    return res.redirect(`${env.clientUrl}/payment/fail?tran_id=${encodeURIComponent(tranId)}`);
-  }
-}
-
-async function handleSslFail(req, res) {
-  const tranId = req.body?.tran_id || req.query?.tran_id;
-  if (tranId) {
-    const { payments } = getCollections();
-    await payments.updateOne(
-      { transactionId: tranId, status: { $ne: PAYMENT_STATUSES.PAID } },
-      { $set: { status: PAYMENT_STATUSES.FAILED, updatedAt: new Date() } }
-    );
-  }
-  return res.redirect(`${env.clientUrl}/payment/fail?tran_id=${encodeURIComponent(tranId || '')}`);
-}
-
-async function handleSslCancel(req, res) {
-  const tranId = req.body?.tran_id || req.query?.tran_id;
-  if (tranId) {
-    const { payments } = getCollections();
-    await payments.updateOne(
-      { transactionId: tranId, status: { $ne: PAYMENT_STATUSES.PAID } },
-      { $set: { status: PAYMENT_STATUSES.CANCELLED, updatedAt: new Date() } }
-    );
-  }
-  return res.redirect(`${env.clientUrl}/payment/cancel?tran_id=${encodeURIComponent(tranId || '')}`);
-}
-
-router.post('/sslcommerz/success', handleSslSuccess);
-router.get('/sslcommerz/success', handleSslSuccess);
-router.post('/sslcommerz/fail', handleSslFail);
-router.get('/sslcommerz/fail', handleSslFail);
-router.post('/sslcommerz/cancel', handleSslCancel);
-router.get('/sslcommerz/cancel', handleSslCancel);
 
 // GET /api/payments/history — Authenticated patient's payment history
 router.get('/history', verifyJWT, async (req, res, next) => {

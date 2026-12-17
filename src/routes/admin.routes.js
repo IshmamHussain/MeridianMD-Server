@@ -321,7 +321,7 @@ router.get('/transactions', async (req, res, next) => {
         department: p.department,
         amount: Number(p.amount || 0),
         currency: p.currency || 'BDT',
-        gateway: p.gateway || 'SSLCommerz',
+        gateway: p.gateway || 'Stripe',
         cardType: p.cardType || '',
         status: p.status,
         paidAt: p.paidAt || null,

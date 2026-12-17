@@ -1,7 +1,7 @@
 {
-  "name": "caresync-server",
+  "name": "meridianmd-server",
   "version": "1.0.0",
-  "description": "CareSync Telehealth & Specialist Care Booking REST API — Express.js, MongoDB Atlas, BetterAuth, JWT RBAC, SSLCommerz Sandbox, Gemini AI Health Assistant, and ImgBB uploads",
+  "description": "MeridianMD Telehealth & Specialist Care Booking REST API — Express.js, MongoDB Atlas, BetterAuth, JWT RBAC, Stripe Checkout & Webhooks, Gemini AI Health Assistant, and ImgBB uploads",
   "type": "module",
   "main": "src/index.js",
   "scripts": {
