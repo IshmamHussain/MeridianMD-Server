@@ -18,8 +18,9 @@ const SYMPTOM_FALLBACK_RULES = [
       'Bring any recent ECGs or blood pressure logs to your consultation.',
     ],
     followUps: [
-      'Does it happen at rest or mainly during physical activity?',
-      'Have you noticed dizziness, sweating, or shortness of breath alongside it?',
+      'It happens mostly when I exert myself',
+      'What red-flag symptoms mean urgent care?',
+      'Can I book an online Cardiology review?',
     ],
   },
   {
@@ -34,8 +35,9 @@ const SYMPTOM_FALLBACK_RULES = [
       'Seek immediate urgent care if a headache hits suddenly like a thunderclap or affects vision or speech.',
     ],
     followUps: [
-      'How many days a week do these headaches usually show up?',
-      'Do bright screens, loud sounds, or skipped meals make them worse?',
+      'These headaches happen 2–3 times a week',
+      'Bright screens definitely make it worse',
+      'How can I prepare for a Neurology visit?',
     ],
   },
   {
@@ -50,8 +52,9 @@ const SYMPTOM_FALLBACK_RULES = [
       'Have your child’s immunization card handy for the visit.',
     ],
     followUps: [
-      'How old is your child, and how high has their temperature reached?',
-      'Are they still drinking fluids and staying reasonably alert between naps?',
+      'They have a mild fever since yesterday',
+      'What hydration signs should I watch closely?',
+      'Can we do an online Pediatric video visit?',
     ],
   },
   {
@@ -66,8 +69,9 @@ const SYMPTOM_FALLBACK_RULES = [
       'Note any new skincare products, detergents, foods, or medicines started recently.',
     ],
     followUps: [
-      'Where on your body did it appear first, and has it been spreading?',
-      'Does it itch, burn, or feel dry and flaky?',
+      'It feels dry, itchy, and slightly red',
+      'Can a Dermatologist diagnose this on video?',
+      'What gentle skincare helps in the meantime?',
     ],
   },
   {
@@ -82,8 +86,9 @@ const SYMPTOM_FALLBACK_RULES = [
       'Bring any prior X-ray or MRI reports if you have them.',
     ],
     followUps: [
-      'Did the discomfort start after a specific workout, twist, or injury?',
-      'Is there noticeable swelling, clicking, or pain when bearing weight?',
+      'It started after a workout earlier this week',
+      'Should I use ice or heat before my visit?',
+      'Which Orthopedic specialist has the earliest slot?',
     ],
   },
 ];
@@ -152,8 +157,9 @@ function buildFallbackTriage(message) {
       'Stay well hydrated and rest until your visit.',
     ],
     followUpQuestions: [
-      'How long have you been experiencing this?',
-      'Do you also have fever, fatigue, or body aches?',
+      'It started a couple of days ago',
+      'What warning signs should I watch for?',
+      'Can I book a same-day Video consultation?',
     ],
     provider: 'guided-fallback',
   };
@@ -219,12 +225,14 @@ Conversation style rules:
 2. If the user is greeting you ("hello", "hi", "hey", "how are you", "thanks") or asking a general question about MeridianMD without mentioning symptoms:
    - Respond warmly and conversationally! Invite them to share what's on their mind.
    - Set "urgency" to null, "recommendedDepartments" to [], and "careTips" to [].
-   - Provide 2-3 friendly clickable "followUpQuestions" they might want to tap next.
+   - Provide 2-3 clickable "followUpQuestions" written STRICTLY in FIRST PERSON as the PATIENT speaking to you (e.g., "I have a symptom I'd like to check", "How do online video visits work?", "I'm looking for a routine checkup").
 3. If the user describes symptoms, discomfort, or a medical concern:
    - Acknowledge how they feel with warmth, discuss possible everyday or clinical factors clearly (without giving a definitive diagnosis or prescribing controlled medications), explain naturally why a specific MeridianMD department is a great fit, and give 2-3 practical, tailored self-care / preparation tips.
    - Set "urgency" to "Routine", "Prompt", or "Emergency" (use "Emergency" for red-flag symptoms like severe chest pain, trouble breathing, stroke signs, fainting, severe bleeding).
    - Pick 1-2 exact department names from the available list above in "recommendedDepartments".
-   - Write 2-3 helpful, natural "followUpQuestions" the user could click to continue the chat.
+   - Write 2-3 clickable "followUpQuestions" written STRICTLY in FIRST PERSON from the PATIENT's perspective—things the patient might reply or ask you next!
+     - NEVER write AI-to-patient questions like "How long have you been feeling this way?" or "Can I help you book an appointment?".
+     - ALWAYS write patient-to-AI replies/questions like "It started 3 days ago", "What red-flag signs should I watch for?", "Can I consult a specialist online via video?", or "How should I prepare for my appointment?".
 
 ${historyBlock ? `Conversation so far:\n${historyBlock}\n` : ''}Latest user message: "${message}"
 
