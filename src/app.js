@@ -115,7 +115,7 @@ export function createApp() {
   app.get('/health', (_req, res) => {
     res.json({
       success: true,
-      service: 'CareSync API',
+      service: 'MeridianMD API',
       status: 'healthy',
       timestamp: new Date().toISOString(),
     });
@@ -124,7 +124,7 @@ export function createApp() {
   app.get('/', (_req, res) => {
     res.json({
       success: true,
-      name: 'CareSync — Telehealth & Specialist Care Booking API',
+      name: 'MeridianMD — Telehealth & Specialist Care Booking API',
       version: '1.0.0',
       docs: '/health',
     });

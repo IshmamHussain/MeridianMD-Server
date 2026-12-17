@@ -5,7 +5,8 @@ Express.js 5 + MongoDB Atlas backend powering **MeridianMD** (Assignment-10_CAT_
 ## Live & Demo Links
 - **Frontend Repository:** https://github.com/IshmamHussain/MeridianMD-Client
 - **Server Repository:** https://github.com/IshmamHussain/MeridianMD-Server
-- **Live Site:** https://caresync-health.vercel.app
+- **Live Site:** https://meridian-md-client.vercel.app
+- **Live API:** https://meridian-md-server.vercel.app
 
 ## Demo Credentials (Seeded via `npm run seed`)
 | Role | Email | Password |

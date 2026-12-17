@@ -3,6 +3,7 @@ import { env } from './env.js';
 
 let client = null;
 let db = null;
+let indexesEnsured = false;
 
 export async function connectDb() {
   if (db && client) return { db, client };
@@ -10,15 +11,23 @@ export async function connectDb() {
     throw new Error('MONGODB_URI is missing in environment configuration.');
   }
 
+  const isServerless = Boolean(process.env.VERCEL);
   client = new MongoClient(env.mongodbUri, {
-    maxPoolSize: 20,
-    minPoolSize: 2,
-    serverSelectionTimeoutMS: 12000,
+    maxPoolSize: isServerless ? 5 : 20,
+    minPoolSize: isServerless ? 0 : 2,
+    serverSelectionTimeoutMS: 8000,
+    connectTimeoutMS: 8000,
   });
 
   await client.connect();
   db = client.db(env.mongodbDbName);
-  await ensureIndexes(db);
+
+  // Skip blocking 13 index round-trips on serverless cold starts (indexes are created by seed / local boot)
+  if (!isServerless && !indexesEnsured) {
+    await ensureIndexes(db);
+    indexesEnsured = true;
+  }
+
   return { db, client };
 }
 
@@ -51,7 +60,7 @@ export function getCollections() {
   };
 }
 
-async function ensureIndexes(database) {
+export async function ensureIndexes(database) {
   const doctors = database.collection('doctors');
   const departments = database.collection('departments');
   const slots = database.collection('slots');
@@ -66,7 +75,6 @@ async function ensureIndexes(database) {
     departments.createIndex({ slug: 1 }, { unique: true }),
     slots.createIndex({ doctorId: 1, date: 1, startTime: 1, endTime: 1 }, { unique: true }),
     slots.createIndex({ doctorId: 1, date: 1, isActive: 1 }),
-    // Atomic double-booking prevention: guarantees only one Confirmed or In-Progress booking per doctor/date/timeSlot
     appointments.createIndex(
       { doctorId: 1, date: 1, timeSlot: 1 },
       {
