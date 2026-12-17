@@ -3,7 +3,7 @@ import { getCollections } from '../config/db.js';
 import { env } from '../config/env.js';
 
 const SAFETY_DISCLAIMER =
-  'CareSync AI Health Assistant provides preliminary triage guidance only and does not replace professional medical diagnosis, treatment, or emergency care. If you experience severe chest pain, difficulty breathing, sudden weakness, or heavy bleeding, call emergency services immediately.';
+  'MeridianMD AI Health Assistant provides preliminary triage guidance only and does not replace professional medical diagnosis, treatment, or emergency care. If you experience severe chest pain, difficulty breathing, sudden weakness, or heavy bleeding, call emergency services immediately.';
 
 const SYMPTOM_FALLBACK_RULES = [
   {
@@ -125,8 +125,8 @@ export async function runHealthTriage({ message, history = [] }) {
       .map((m) => `${m.role === 'user' ? 'Patient' : 'CareSync AI'}: ${m.content}`)
       .join('\n');
 
-    const prompt = `You are CareSync AI Health Assistant, a calm, empathetic clinical triage guide for the CareSync Telehealth platform.
-Available medical departments on CareSync: ${deptNames.join(', ')}.
+    const prompt = `You are MeridianMD AI Health Assistant, a calm, empathetic clinical triage guide for the MeridianMD Telehealth platform.
+Available medical departments on MeridianMD: ${deptNames.join(', ')}.
 
 ${historyBlock ? `Recent conversation:\n${historyBlock}\n` : ''}Patient message: "${message}"
 
@@ -173,7 +173,7 @@ Respond ONLY with a valid JSON object (no markdown fences) matching this exact s
     triage = buildFallbackTriage(message);
   }
 
-  // Match recommended departments to live verified specialists on CareSync
+  // Match recommended departments to live verified specialists on MeridianMD
   const deptRegexes = triage.recommendedDepartments.map((d) => new RegExp(`^${d.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i'));
   let matchedDoctors = await doctors
     .find(

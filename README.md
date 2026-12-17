@@ -1,6 +1,6 @@
-# CareSync Server — Telehealth & Specialist Care Booking API
+# MeridianMD Server — Telehealth & Specialist Care Booking API
 
-Express.js 5 + MongoDB Atlas backend powering **CareSync**, featuring BetterAuth + JWT RBAC middleware, atomic slot collision prevention, MongoDB aggregation analytics, SSLCommerz Sandbox payments, Google Gemini AI Health Assistant triage, and ImgBB uploads.
+Express.js 5 + MongoDB Atlas backend powering **MeridianMD** (Assignment-10_CAT_0001), featuring BetterAuth + JWT RBAC middleware, atomic slot collision prevention, MongoDB aggregation analytics, SSLCommerz Sandbox payments, Google Gemini AI Health Assistant triage, and ImgBB uploads.
 
 ## Live & Demo Links
 - **Frontend Repository:** https://github.com/IshmamHussain/CareSync-Client
