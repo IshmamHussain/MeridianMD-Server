@@ -215,12 +215,26 @@ export async function stripeWebhookHandler(req, res) {
   }
 }
 
+function resolveFrontendOrigin(req) {
+  const reqOrigin = typeof req.headers.origin === 'string' ? req.headers.origin.replace(/\/+$/, '') : '';
+  const isAllowedOrigin =
+    reqOrigin &&
+    reqOrigin !== env.serverUrl &&
+    (env.trustedOrigins.includes(reqOrigin) || /^https:\/\/[a-z0-9-]+\.vercel\.app$/i.test(reqOrigin));
+
+  if (env.clientUrl && env.clientUrl !== env.serverUrl) {
+    return env.clientUrl;
+  }
+  return isAllowedOrigin ? reqOrigin : env.clientUrl;
+}
+
 // POST /api/payments/stripe/create-checkout-session (and alias /create-checkout-session)
 async function createStripeCheckoutHandler(req, res, next) {
   try {
     const { appointmentId } = req.body || {};
     const appt = await validatePayableAppointment(appointmentId, req.user);
     const stripe = getStripe();
+    const frontendOrigin = resolveFrontendOrigin(req);
 
     const transactionId = generateTransactionId('MMD-STR');
     const amountMinor = Math.round(Number(appt.fee) * 100);
@@ -248,8 +262,8 @@ async function createStripeCheckoutHandler(req, res, next) {
         patientId: appt.patientId,
         transactionId,
       },
-      success_url: `${env.clientUrl}/payment/success?session_id={CHECKOUT_SESSION_ID}&ref=${encodeURIComponent(appt.bookingRef)}`,
-      cancel_url: `${env.clientUrl}/payment/cancel?tran_id=${encodeURIComponent(transactionId)}`,
+      success_url: `${frontendOrigin}/payment/success?session_id={CHECKOUT_SESSION_ID}&ref=${encodeURIComponent(appt.bookingRef)}`,
+      cancel_url: `${frontendOrigin}/payment/cancel?tran_id=${encodeURIComponent(transactionId)}`,
     });
 
     const now = new Date();
