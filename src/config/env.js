@@ -38,7 +38,7 @@ export const env = {
   googleClientSecret: process.env.GOOGLE_CLIENT_SECRET || '',
   imgbbApiKey: process.env.IMGBB_API_KEY || '',
   geminiApiKey: process.env.GEMINI_API_KEY || '',
-  geminiModel: process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite',
+  geminiModel: process.env.GEMINI_MODEL || 'gemini-3.1-flash-lite',
   stripeSecretKey: (process.env.STRIPE_SECRET_KEY || '').trim(),
   stripeWebhookSecret: (process.env.STRIPE_WEBHOOK_SECRET || '').trim(),
   seedAdminName: process.env.SEED_ADMIN_NAME || 'Dr. Ishmam Admin',

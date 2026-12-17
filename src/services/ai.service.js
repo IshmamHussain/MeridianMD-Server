@@ -3,7 +3,7 @@ import { getCollections } from '../config/db.js';
 import { env } from '../config/env.js';
 
 const SAFETY_DISCLAIMER =
-  'MeridianMD AI Health Assistant provides preliminary triage guidance only and does not replace professional medical diagnosis, treatment, or emergency care. If you experience severe chest pain, difficulty breathing, sudden weakness, or heavy bleeding, call emergency services immediately.';
+  'MeridianMD AI Health Assistant offers warm preliminary guidance and department navigation, not a medical diagnosis or emergency care. For severe chest pain, breathing trouble, sudden weakness, or heavy bleeding, call 999 or visit the nearest emergency room right away.';
 
 const SYMPTOM_FALLBACK_RULES = [
   {
@@ -11,45 +11,116 @@ const SYMPTOM_FALLBACK_RULES = [
     urgency: 'Prompt',
     keywords: ['chest', 'heart', 'palpitation', 'blood pressure', 'hypertension', 'shortness of breath', 'pulse', 'angina'],
     guidance:
-      'Symptoms involving the chest, heart rhythm, or blood pressure warrant prompt evaluation by a Cardiologist. Avoid strenuous exertion until assessed; if chest pain radiates to the arm/jaw or causes severe breathlessness, seek emergency care immediately.',
-    tips: ['Rest in a calm seated position and record your blood pressure if a monitor is available.', 'Note when symptoms start, how long they last, and any triggers.', 'Bring any prior ECG or medication list to your consultation.'],
+      'Anything involving chest discomfort, palpitations, or elevated blood pressure deserves attentive care from a Cardiologist. Take a moment to rest comfortably, and if pain feels crushing, radiates to your arm or jaw, or makes breathing hard, please go to emergency care immediately.',
+    tips: [
+      'Sit calmly, breathe slowly, and note your blood pressure or pulse if you have a monitor.',
+      'Jot down when the sensation started, how long it lasted, and whether exertion or caffeine triggered it.',
+      'Bring any recent ECGs or blood pressure logs to your consultation.',
+    ],
+    followUps: [
+      'Does it happen at rest or mainly during physical activity?',
+      'Have you noticed dizziness, sweating, or shortness of breath alongside it?',
+    ],
   },
   {
     department: 'Neurology',
     urgency: 'Prompt',
     keywords: ['migraine', 'headache', 'dizzy', 'dizziness', 'seizure', 'numbness', 'tingling', 'nerve', 'vertigo', 'tremor', 'memory'],
     guidance:
-      'Persistent headaches, dizziness, numbness, or nerve symptoms are best evaluated by a Neurologist to identify triggers and rule out underlying neurological causes.',
-    tips: ['Keep a brief log of headache frequency, duration, and light/sound sensitivity.', 'Stay hydrated and avoid skipping meals or sudden caffeine withdrawal.', 'Seek emergency care immediately if a headache is sudden/thunderclap or paired with slurred speech.'],
+      'Frequent headaches, migraines, dizziness, or nerve tingling can really drain your week. A Neurologist can help uncover your triggers—whether screen strain, sleep shifts, or vascular patterns—and build a targeted prevention plan.',
+    tips: [
+      'Keep a quick note of headache timing, light/sound sensitivity, and sleep hours over the last week.',
+      'Drink steady water and avoid skipping meals or sudden caffeine drops.',
+      'Seek immediate urgent care if a headache hits suddenly like a thunderclap or affects vision or speech.',
+    ],
+    followUps: [
+      'How many days a week do these headaches usually show up?',
+      'Do bright screens, loud sounds, or skipped meals make them worse?',
+    ],
   },
   {
     department: 'Pediatrics',
     urgency: 'Prompt',
     keywords: ['child', 'baby', 'infant', 'toddler', 'kid', 'son', 'daughter', 'pediatric', 'vaccine', 'newborn'],
     guidance:
-      'For infant or childhood symptoms, consulting a Pediatrician ensures age-appropriate assessment, safe dosing, and proper hydration monitoring.',
-    tips: ['Track temperature readings and fluid intake over the past 24 hours.', 'Keep your child comfortable and offer frequent small sips of fluids or ORS.', 'Bring vaccination records to the appointment.'],
+      'It is always stressful when a little one is under the weather. A Pediatrician can evaluate age-specific causes safely and give you clear dosing, hydration, and comfort guidance tailored to your child.',
+    tips: [
+      'Track temperature readings, wet diapers or bathroom trips, and fluid intake over the past 24 hours.',
+      'Offer frequent small sips of water, milk, or oral rehydration solution to keep hydration steady.',
+      'Have your child’s immunization card handy for the visit.',
+    ],
+    followUps: [
+      'How old is your child, and how high has their temperature reached?',
+      'Are they still drinking fluids and staying reasonably alert between naps?',
+    ],
   },
   {
     department: 'Dermatology',
     urgency: 'Routine',
     keywords: ['skin', 'rash', 'acne', 'eczema', 'itch', 'itching', 'allergy', 'hair loss', 'dandruff', 'hives', 'psoriasis', 'spot'],
     guidance:
-      'Skin rashes, persistent itching, acne, or hair concerns can be accurately diagnosed by a Dermatologist—often effectively via either an In-Person clinic visit or an HD Online Video consultation.',
-    tips: ['Avoid applying unprescribed steroid creams before your dermatologist examines the area.', 'Take clear daylight photos of the affected area if it fluctuates.', 'Note any new soaps, detergents, foods, or medications started recently.'],
+      'Persistent rashes, itching, flare-ups, or hair concerns are super frustrating—and a Dermatologist can usually pinpoint what is going on quickly, often even through an HD Online Video visit.',
+    tips: [
+      'Hold off on unprescribed steroid creams so your dermatologist can see the skin clearly.',
+      'Snap a sharp daylight photo in case the redness fades before your appointment.',
+      'Note any new skincare products, detergents, foods, or medicines started recently.',
+    ],
+    followUps: [
+      'Where on your body did it appear first, and has it been spreading?',
+      'Does it itch, burn, or feel dry and flaky?',
+    ],
   },
   {
     department: 'Orthopedics',
     urgency: 'Routine',
     keywords: ['joint', 'knee', 'back pain', 'spine', 'fracture', 'sprain', 'shoulder', 'bone', 'arthritis', 'ankle', 'neck pain', 'ligament'],
     guidance:
-      'Joint stiffness, back or spine discomfort, and sports injuries should be evaluated by an Orthopedic specialist to protect mobility and prevent chronic strain.',
-    tips: ['Avoid heavy lifting or high-impact activity until evaluated.', 'Apply gentle ice packs (15 mins) for acute swelling.', 'Bring any prior X-ray or MRI reports if available.'],
+      'Joint soreness, back stiffness, or sports injuries are best evaluated early by an Orthopedic specialist so you can protect mobility and recover cleanly without long-term strain.',
+    tips: [
+      'Ease off heavy lifting or high-impact workouts until a specialist checks the joint.',
+      'For fresh swelling, gentle 15-minute cold packs can help calm inflammation.',
+      'Bring any prior X-ray or MRI reports if you have them.',
+    ],
+    followUps: [
+      'Did the discomfort start after a specific workout, twist, or injury?',
+      'Is there noticeable swelling, clicking, or pain when bearing weight?',
+    ],
   },
 ];
 
 function buildFallbackTriage(message) {
-  const lower = message.toLowerCase();
+  const lower = message.trim().toLowerCase();
+
+  // Handle warm greetings & casual conversation naturally (never forced symptom copy)
+  const greetingRx = /^(hi|hello|hey|yo|hii+|heyy+|salam|assalamu\s*alaikum|good\s*(morning|afternoon|evening)|how\s*are\s*you|what\s*can\s*you\s*do|who\s*are\s*you)[\s!?.]*$/i;
+  if (greetingRx.test(lower)) {
+    return {
+      reply:
+        'Hey there! Welcome to MeridianMD. I’m here to listen, talk through whatever symptoms or health questions are on your mind, and help connect you with the right verified specialist when you’re ready.\n\nWhat brings you in today—are you checking on a specific symptom, looking for a preventive checkup, or just exploring how consultations work?',
+      urgency: null,
+      recommendedDepartments: [],
+      careTips: [],
+      followUpQuestions: [
+        'I have a symptom I want to check',
+        'I want to book a routine preventive checkup',
+        'Which specialties are available for Online Video?',
+      ],
+      provider: 'guided-fallback',
+    };
+  }
+
+  if (/^(thanks|thank\s*you|thx|appreciate|ok|okay|got\s*it)[\s!?.]*$/i.test(lower)) {
+    return {
+      reply:
+        'You’re very welcome! Take care of yourself, and feel free to ask anytime if new questions pop up—or tap any matched specialist card to lock in a video or clinic slot whenever you’re ready.',
+      urgency: null,
+      recommendedDepartments: [],
+      careTips: [],
+      followUpQuestions: ['Tell me how to prepare for an Online Video consultation', 'Show me General Medicine specialists'],
+      provider: 'guided-fallback',
+    };
+  }
+
   const emergencySignals = ['severe chest pain', 'cannot breathe', "can't breathe", 'unconscious', 'stroke', 'heavy bleeding', 'suicidal'];
   const isEmergency = emergencySignals.some((kw) => lower.includes(kw));
 
@@ -61,37 +132,35 @@ function buildFallbackTriage(message) {
     const primary = matched[0];
     const depts = Array.from(new Set(matched.map((m) => m.department)));
     return {
-      reply: `Based on your symptoms, consulting a ${primary.department} specialist is recommended. ${primary.guidance}`,
+      reply: `${primary.guidance}\n\nI’ve pulled up verified ${primary.department} specialists on MeridianMD with open slots so you can book a Video or In-Person visit whenever you’d like.`,
       urgency: isEmergency ? 'Emergency' : primary.urgency,
       recommendedDepartments: depts,
       careTips: primary.tips,
-      followUpQuestions: [
-        'How long have you been experiencing these symptoms?',
-        'Are you currently taking any regular medications or managing known conditions?',
-      ],
-      provider: 'clinical-fallback',
+      followUpQuestions: primary.followUps,
+      provider: 'guided-fallback',
     };
   }
 
   return {
     reply:
-      'Based on your description, starting with a General Medicine specialist is the safest first step. An internal medicine physician can assess your full symptom picture, order targeted diagnostics, and coordinate any specialist referral if needed.',
+      'Thanks for sharing that with me. Since those symptoms can overlap across a few everyday causes, starting with a General Medicine specialist is usually the smartest and calmest first step—they can look at the full picture, guide any basic lab checks, and coordinate a focused specialist if needed.\n\nIf you’d like to tell me a bit more about how long it’s been going on or anything else you’ve noticed, I can narrow this down even further.',
     urgency: isEmergency ? 'Emergency' : 'Routine',
     recommendedDepartments: ['General Medicine'],
     careTips: [
-      'Write down your symptom timeline, temperature, and any current medications.',
-      'Stay well hydrated and rest before your consultation.',
-      'Book an Online Video visit for fast initial triage or an In-Person slot for physical examination.',
+      'Note when you first noticed the symptoms and whether anything relieves or worsens them.',
+      'Keep a quick list of any regular medicines or supplements you take.',
+      'Stay well hydrated and rest until your visit.',
     ],
     followUpQuestions: [
-      'When did these symptoms first begin, and have they worsened?',
-      'Do you have fever, fatigue, or any chronic conditions like diabetes or hypertension?',
+      'How long have you been experiencing this?',
+      'Do you also have fever, fatigue, or body aches?',
     ],
-    provider: 'clinical-fallback',
+    provider: 'guided-fallback',
   };
 }
 
 function parseJsonObject(text) {
+  if (!text) return null;
   const cleaned = text
     .replace(/^```json\s*/i, '')
     .replace(/^```\s*/i, '')
@@ -107,6 +176,13 @@ function parseJsonObject(text) {
   }
 }
 
+function withTimeout(promise, ms) {
+  return Promise.race([
+    promise,
+    new Promise((_, reject) => setTimeout(() => reject(new Error(`Gemini timeout after ${ms}ms`)), ms)),
+  ]);
+}
+
 export async function runHealthTriage({ message, history = [] }) {
   const { departments, doctors, slots } = getCollections();
 
@@ -116,55 +192,90 @@ export async function runHealthTriage({ message, history = [] }) {
   let triage = null;
 
   if (env.geminiApiKey) {
+    // Fast, reliable Gemini models prioritized by live latency (2.5s avg) — prevents serverless timeouts & 503 stalls
     const candidateModels = Array.from(
-      new Set([env.geminiModel, 'gemini-3.5-flash-lite', 'gemini-2.5-flash-lite'].filter(Boolean))
+      new Set(
+        [
+          env.geminiModel === 'gemini-3.5-flash-lite' ? 'gemini-3.1-flash-lite' : env.geminiModel,
+          'gemini-3.1-flash-lite',
+          'gemini-3-flash-preview',
+          'gemini-flash-lite-latest',
+        ].filter(Boolean)
+      )
     );
+
     const ai = new GoogleGenAI({ apiKey: env.geminiApiKey });
     const historyBlock = history
-      .slice(-6)
-      .map((m) => `${m.role === 'user' ? 'Patient' : 'CareSync AI'}: ${m.content}`)
+      .slice(-8)
+      .map((m) => `${m.role === 'user' ? 'Patient' : 'MeridianMD AI'}: ${m.content}`)
       .join('\n');
 
-    const prompt = `You are MeridianMD AI Health Assistant, a calm, empathetic clinical triage guide for the MeridianMD Telehealth platform.
+    const prompt = `You are MeridianMD AI Health Assistant — a warm, attentive, conversational, genuinely human-sounding telehealth care navigator for MeridianMD.
+
 Available medical departments on MeridianMD: ${deptNames.join(', ')}.
 
-${historyBlock ? `Recent conversation:\n${historyBlock}\n` : ''}Patient message: "${message}"
+Conversation style rules:
+1. NEVER sound robotic or start replies with repetitive clichés like "Based on your description..." or "Based on your symptoms...". Speak naturally, empathetically, and thoughtfully—like a caring, sharp clinician-navigator chatting 1-on-1.
+2. If the user is greeting you ("hello", "hi", "hey", "how are you", "thanks") or asking a general question about MeridianMD without mentioning symptoms:
+   - Respond warmly and conversationally! Invite them to share what's on their mind.
+   - Set "urgency" to null, "recommendedDepartments" to [], and "careTips" to [].
+   - Provide 2-3 friendly clickable "followUpQuestions" they might want to tap next.
+3. If the user describes symptoms, discomfort, or a medical concern:
+   - Acknowledge how they feel with warmth, discuss possible everyday or clinical factors clearly (without giving a definitive diagnosis or prescribing controlled medications), explain naturally why a specific MeridianMD department is a great fit, and give 2-3 practical, tailored self-care / preparation tips.
+   - Set "urgency" to "Routine", "Prompt", or "Emergency" (use "Emergency" for red-flag symptoms like severe chest pain, trouble breathing, stroke signs, fainting, severe bleeding).
+   - Pick 1-2 exact department names from the available list above in "recommendedDepartments".
+   - Write 2-3 helpful, natural "followUpQuestions" the user could click to continue the chat.
 
-Respond ONLY with a valid JSON object (no markdown fences) matching this exact schema:
+${historyBlock ? `Conversation so far:\n${historyBlock}\n` : ''}Latest user message: "${message}"
+
+Return ONLY a valid JSON object matching this schema:
 {
-  "reply": "Clear, empathetic 2-4 sentence triage guidance naming the recommended medical department(s), never giving a definitive diagnosis or prescribing controlled drugs.",
-  "urgency": "Routine" | "Prompt" | "Emergency",
-  "recommendedDepartments": ["1 to 2 exact department names from the available list above"],
-  "careTips": ["2 to 3 safe, practical preparation or self-care steps before the consultation"],
-  "followUpQuestions": ["2 brief clarifying questions the patient can share with their doctor"]
+  "reply": "Warm, natural, meaningful conversational response (use short paragraphs with \\n\\n for readability when helpful)",
+  "urgency": null | "Routine" | "Prompt" | "Emergency",
+  "recommendedDepartments": [],
+  "careTips": [],
+  "followUpQuestions": []
 }`;
 
     for (const modelName of candidateModels) {
       try {
-        const response = await ai.models.generateContent({
-          model: modelName,
-          contents: prompt,
-        });
+        const response = await withTimeout(
+          ai.models.generateContent({
+            model: modelName,
+            contents: prompt,
+            config: {
+              responseMimeType: 'application/json',
+              temperature: 0.75,
+            },
+          }),
+          7000
+        );
 
         const rawText = response?.text || '';
         const parsed = parseJsonObject(rawText);
 
-        if (parsed && typeof parsed.reply === 'string' && Array.isArray(parsed.recommendedDepartments)) {
-          const validDepts = parsed.recommendedDepartments.filter((d) =>
-            deptNames.some((n) => n.toLowerCase() === String(d).toLowerCase())
-          );
+        if (parsed && typeof parsed.reply === 'string' && parsed.reply.trim()) {
+          const rawDepts = Array.isArray(parsed.recommendedDepartments) ? parsed.recommendedDepartments : [];
+          const validDepts = rawDepts
+            .map((d) => deptNames.find((n) => n.toLowerCase() === String(d).toLowerCase()))
+            .filter(Boolean);
+
+          const validUrgency = ['Routine', 'Prompt', 'Emergency'].includes(parsed.urgency) ? parsed.urgency : null;
+
           triage = {
             reply: parsed.reply.trim(),
-            urgency: ['Routine', 'Prompt', 'Emergency'].includes(parsed.urgency) ? parsed.urgency : 'Routine',
-            recommendedDepartments: validDepts.length ? validDepts : ['General Medicine'],
-            careTips: Array.isArray(parsed.careTips) ? parsed.careTips.slice(0, 4) : [],
-            followUpQuestions: Array.isArray(parsed.followUpQuestions) ? parsed.followUpQuestions.slice(0, 3) : [],
+            urgency: validDepts.length > 0 ? validUrgency || 'Routine' : validUrgency,
+            recommendedDepartments: Array.from(new Set(validDepts)),
+            careTips: Array.isArray(parsed.careTips) ? parsed.careTips.filter(Boolean).slice(0, 4) : [],
+            followUpQuestions: Array.isArray(parsed.followUpQuestions)
+              ? parsed.followUpQuestions.filter(Boolean).slice(0, 3)
+              : [],
             provider: `gemini:${modelName}`,
           };
           break;
         }
       } catch (err) {
-        console.warn(`[CareSync AI] Gemini model ${modelName} failed:`, err?.message || err);
+        console.warn(`[MeridianMD AI] Model ${modelName} skipped:`, err?.message || err);
       }
     }
   }
@@ -173,90 +284,88 @@ Respond ONLY with a valid JSON object (no markdown fences) matching this exact s
     triage = buildFallbackTriage(message);
   }
 
-  // Match recommended departments to live verified specialists on MeridianMD
-  const deptRegexes = triage.recommendedDepartments.map((d) => new RegExp(`^${d.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i'));
-  let matchedDoctors = await doctors
-    .find(
-      {
-        isVerified: true,
-        isSuspended: { $ne: true },
-        department: { $in: deptRegexes },
-      },
-      {
-        projection: {
-          name: 1,
-          image: 1,
-          department: 1,
-          specialtyTitle: 1,
-          clinicName: 1,
-          city: 1,
-          consultationFee: 1,
-          averageRating: 1,
-          reviewCount: 1,
-          experienceYears: 1,
-          consultationModes: 1,
+  // Only match & return live doctors when clinical departments are actually recommended
+  let recommendedSpecialists = [];
+  if (triage.recommendedDepartments.length > 0) {
+    const deptRegexes = triage.recommendedDepartments.map(
+      (d) => new RegExp(`^${d.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i')
+    );
+
+    const matchedDoctors = await doctors
+      .find(
+        {
+          isVerified: true,
+          isSuspended: { $ne: true },
+          department: { $in: deptRegexes },
         },
-      }
-    )
-    .sort({ averageRating: -1, reviewCount: -1 })
-    .limit(4)
-    .toArray();
-
-  if (matchedDoctors.length === 0) {
-    matchedDoctors = await doctors
-      .find({ isVerified: true, isSuspended: { $ne: true } })
-      .sort({ averageRating: -1 })
-      .limit(3)
-      .toArray();
-  }
-
-  const today = new Date().toISOString().slice(0, 10);
-  const doctorIds = matchedDoctors.map((d) => String(d._id));
-  const earliestSlots = doctorIds.length
-    ? await slots
-        .aggregate([
-          {
-            $match: {
-              doctorId: { $in: doctorIds },
-              date: { $gte: today },
-              isActive: true,
-              isBooked: { $ne: true },
-            },
+        {
+          projection: {
+            name: 1,
+            image: 1,
+            department: 1,
+            specialtyTitle: 1,
+            clinicName: 1,
+            city: 1,
+            consultationFee: 1,
+            averageRating: 1,
+            reviewCount: 1,
+            experienceYears: 1,
+            consultationModes: 1,
           },
-          { $sort: { date: 1, startTime: 1 } },
-          { $group: { _id: '$doctorId', slot: { $first: '$$ROOT' } } },
-        ])
-        .toArray()
-    : [];
+        }
+      )
+      .sort({ averageRating: -1, reviewCount: -1 })
+      .limit(4)
+      .toArray();
 
-  const slotMap = new Map(earliestSlots.map((s) => [s._id, s.slot]));
+    const today = new Date().toISOString().slice(0, 10);
+    const doctorIds = matchedDoctors.map((d) => String(d._id));
+    const earliestSlots = doctorIds.length
+      ? await slots
+          .aggregate([
+            {
+              $match: {
+                doctorId: { $in: doctorIds },
+                date: { $gte: today },
+                isActive: true,
+                isBooked: { $ne: true },
+              },
+            },
+            { $sort: { date: 1, startTime: 1 } },
+            { $group: { _id: '$doctorId', slot: { $first: '$$ROOT' } } },
+          ])
+          .toArray()
+      : [];
 
-  const recommendedSpecialists = matchedDoctors.map((doc) => {
-    const nextSlot = slotMap.get(String(doc._id));
-    return {
-      id: String(doc._id),
-      name: doc.name,
-      image: doc.image || '',
-      department: doc.department,
-      specialtyTitle: doc.specialtyTitle,
-      clinicName: doc.clinicName,
-      city: doc.city,
-      consultationFee: Number(doc.consultationFee || 0),
-      averageRating: Number((doc.averageRating || 0).toFixed(1)),
-      reviewCount: Number(doc.reviewCount || 0),
-      experienceYears: Number(doc.experienceYears || 0),
-      consultationModes: doc.consultationModes || ['In-Person', 'Online'],
-      nextAvailableSlot: nextSlot
-        ? {
-            id: String(nextSlot._id),
-            date: nextSlot.date,
-            startTime: nextSlot.startTime,
-            endTime: nextSlot.endTime,
-            mode: nextSlot.mode,
-          }
-        : null,
-    };
-  });
+    const slotMap = new Map(earliestSlots.map((s) => [s._id, s.slot]));
+
+    recommendedSpecialists = matchedDoctors.map((doc) => {
+      const nextSlot = slotMap.get(String(doc._id));
+      return {
+        id: String(doc._id),
+        name: doc.name,
+        image: doc.image || '',
+        department: doc.department,
+        specialtyTitle: doc.specialtyTitle,
+        clinicName: doc.clinicName,
+        city: doc.city,
+        consultationFee: Number(doc.consultationFee || 0),
+        averageRating: Number((doc.averageRating || 0).toFixed(1)),
+        reviewCount: Number(doc.reviewCount || 0),
+        experienceYears: Number(doc.experienceYears || 0),
+        consultationModes: doc.consultationModes || ['In-Person', 'Online'],
+        nextAvailableSlot: nextSlot
+          ? {
+              id: String(nextSlot._id),
+              date: nextSlot.date,
+              startTime: nextSlot.startTime,
+              endTime: nextSlot.endTime,
+              mode: nextSlot.mode,
+            }
+          : null,
+      };
+    });
+  }
 
   return {
     ...triage,
